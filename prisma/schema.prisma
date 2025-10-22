@@ -1,0 +1,493 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Party {
+  id            String       @id @default(uuid())
+  name          String
+  pan           String?
+  gst           String?
+  partyType     Int?
+  Part_parent   Parent?      @relation(fields: [partyType], references: [id])
+  creditLimit   String?
+  creditDays    String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  state         Int?
+  state_data    State?       @relation(fields: [state], references: [id])
+  district_data District?    @relation(fields: [district], references: [id])
+  district      Int?
+  email_phone   EmailPhone[]
+  address       Address[]
+  companyId     Int?
+  company       Company?     @relation(fields: [companyId], references: [id])
+
+  purchaseP purchaseP[]
+  salesP    salesP[]
+
+  @@unique([name, pan], name: "party_unique_constraint")
+ 
+}
+
+model Unit {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  symbol      String?
+  description String?
+  purchase    purchase[]
+  sales       sales[]
+
+  @@map("units")
+  Product Product[]
+  stockzone stockzone[]
+}
+
+
+model finyear{
+  
+  id          String  @id @default(uuid())
+  name        String?
+ 
+  unique      String @unique
+ 
+  year        String?
+ 
+ }
+
+model barcode {
+  id           String  @id @default(uuid())
+  barcode      String?  @unique
+  effect_from  DateTime @default(now())
+  mrp           Float?
+  prate         Float
+  margin_per    Float?
+  sales_rate    Float
+  disc_per      Float
+  companyId     Int
+  company       Company?   @relation(fields: [companyId], references: [id])
+  rate_with_gst Float
+  product      String
+  Product_data Product @relation(name: "barcode", fields: [product], references: [name],onDelete:  Cascade)
+  purchase purchase[]
+  sales sales[]
+  stockzone stockzone[]
+}
+
+model group{
+  id Int @unique @default(autoincrement())
+  name  String
+  companyId     Int?
+  company       Company?   @relation(fields: [companyId], references: [id])
+  gtype String
+}
+
+model Product {
+  id            String     @id @default(uuid())
+  name          String     @unique
+  description   String?
+  pcode         String?
+  hsnCode       String?
+  sgst          Float?
+  cgst          Float?
+  igst          Float?
+  minStockLevel Int?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  companyId     Int?
+  categoryId    String?
+  unitId        String
+  uom_data      Unit?    @relation(fields: [unitId], references: [id])
+  company       Company?   @relation(fields: [companyId], references: [id])
+  barcode       barcode[]  @relation(name: "barcode")
+  stkmaint      Boolean @default(true)
+  opstk         Float? @default(0)
+  active        Boolean @default(true)
+  @@map("products")
+
+}
+
+model Branch {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique @db.VarChar(500)
+  phone       String       @db.VarChar(500)
+  state       Int?
+  district    Int?
+  gmail       String?      @db.VarChar(500)
+  gst         String?      @db.VarChar(500)
+  pan         String?      @default("")
+  email_phone EmailPhone[]
+  address     Address[]
+  companyId   Int?
+  company     Company?      @relation(name:"branch",fields: [companyId], references: [id])
+}
+
+model Company {
+  id            Int          @id @default(autoincrement())
+  name          String       @unique @db.VarChar(500)
+  phone         String       @db.VarChar(500)
+  state         Int?
+  state_data    State?       @relation(fields: [state], references: [id])
+  district_data District?    @relation(fields: [district], references: [id])
+  district      Int?
+  gmail         String?      @db.VarChar(500)
+  gst           String?      @db.VarChar(500)
+  pan           String?      @default("") 
+  userId        User[]
+  barcode       Boolean  @default(false)
+  email_phone   EmailPhone[]
+  address       Address[]
+  page          page[]
+  Role Role[]
+  Party     Party[]
+  purchaseP purchaseP[]
+  Product   Product[]
+  branch    Branch[] @relation(name: "branch")
+  EntryId   EntryId[]
+  salesP salesP[]
+  barcode_data barcode[]
+  group group[]
+  bank_details bank_details[]
+}
+
+model EmailPhone {
+  id        Int     @id @default(autoincrement())
+  gmail     String?
+  phone     String?
+  company   Company @relation(fields: [companyId], references: [id])
+  companyId Int
+
+  Party Party[]
+
+  Branch Branch[]
+}
+
+model Address {
+  id        Int     @id @default(autoincrement())
+  address1  String?
+  address2  String?
+  address3  String?
+  company   Company @relation(fields: [companyId], references: [id])
+  companyId Int
+
+  Party Party[]
+
+  Branch Branch[]
+}
+
+model State {
+  id      Int       @id @default(autoincrement())
+  state   String
+  Company Company[]
+
+  Party Party[]
+}
+
+model page {
+  id         Int     @id @default(autoincrement())
+  page       String
+  isAvail    Boolean
+  compId     Int
+  compId_rel Company @relation(fields: [compId], references: [id])
+  userId     Int
+  userId_rel User    @relation(fields: [userId], references: [Id])
+}
+
+model District {
+  id       Int       @id @default(autoincrement())
+  district String
+  state_id Int
+  company  Company[]
+
+  Party Party[]
+}
+
+model Parent {
+  id     Int    @id @default(autoincrement())
+  name   String
+  active String
+
+  Party Party[]
+}
+
+model User {
+  Id           Int      @id @default(autoincrement())
+  user         String   @unique @db.VarChar(255)
+  Password     String   @db.VarChar(255)
+  company      Int?
+  companyIdref Company? @relation(fields: [company], references: [id])
+  Page         page[]
+  isAdmin      Boolean?
+  superAdmin  Boolean @default(false)
+  RoleId       Int?
+  RoleOnpage   Role?    @relation(fields: [RoleId], references: [id])
+
+  purchaseP purchaseP[]
+
+  salesP salesP[]
+}
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId   Int?
+  RoleOnPage  RoleOnPage[]
+  User        User[]
+  active      Boolean      @default(true)
+  defaultRole Boolean      @default(false)
+
+  @@unique([companyId, name])
+}
+
+enum PageType {
+  Masters
+  Transactions
+  Reports
+  AdminAccess
+}
+
+model Page {
+  id     Int      @id @default(autoincrement())
+  name   String
+  link   String?
+  type   PageType
+  //  RoleOnPage  RoleOnPage[]
+  active Boolean  @default(true)
+}
+
+model RoleOnPage {
+  id     Int     @id @default(autoincrement())
+  role   Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId Int     
+  //  page   Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  //  pageId Int
+  path   String
+  allow  Boolean @default(false)
+  read   Boolean @default(false)
+  write Boolean @default(false)
+  delete Boolean @default(false)
+
+  // @@unique([roleId, pageId])
+
+  permissions permissions[]
+}
+
+model permissions{
+id     Int     @id @default(autoincrement())
+RoleOnpageId Int
+RoleOnPage_rel  RoleOnPage  @relation(fields: [RoleOnpageId], references: [id], onDelete: Cascade)
+read  Boolean @default(false)
+write Boolean @default(false)
+delete Boolean @default(false)
+}
+
+model EntryId {
+  Id        Int      @unique @default(autoincrement())
+  entry     String
+  pre       String
+  seq       String
+  length    String
+  companyId Int
+  company   Company? @relation(fields: [companyId], references: [id])
+}
+
+model purchaseP {
+  Id           Int        @unique @default(autoincrement())
+  entryId      String?    @unique
+  finyear      String?
+  date         DateTime @default(now())
+  userId       Int
+  userId_rel   User    @relation(fields: [userId], references: [Id])
+  companyId    Int?
+  company_data Company?   @relation(fields: [companyId], references: [id])
+  party        String
+  amount       String?
+  party_data   Party      @relation(fields: [party], references: [id])
+  purchase     purchase[] @relation("parenttopurchse")
+  ptype        Int?
+  vchtype      Int?
+  file     String?
+  ftype   String?
+  cash_credit  String?
+}
+
+model purchase {
+  Id        Int        @unique @default(autoincrement())
+  item      String
+  fk        Int?
+  item_data barcode    @relation(fields: [item], references: [id])
+  qty       BigInt?    @default(0)
+  margin_per Float?     @default(0)
+  disc_per Float?     @default(0)
+  rate      Float?     @default(0)
+  Gst       Float?     @default(0)
+  cgst_per  Float?   @default(0)
+  sgst_per  Float?   @default(0)
+  igst_per  Float?   @default(0)
+  cgst_amt  Float?   @default(0)
+  sgst_amt  Float?   @default(0)
+  igst_amt  Float?   @default(0)
+  rate_after_gst Float? @default(0)
+  uom       String?
+  uom_data  Unit?      @relation(fields: [uom], references: [id])
+  stock     BigInt?
+  uid       String?
+  user      String?
+  companyId String?
+  amount    Float?     @default(0)
+  entryId   String?
+  save      Boolean    @default(false)
+  parent    purchaseP? @relation("parenttopurchse", fields: [fk], references: [Id],onDelete: Cascade)
+
+  stockzone stockzone[] @relation("parenttostock")
+}
+
+
+model bank_details {
+  id             Int     @id @default(autoincrement())
+  bank_name      String
+  account_number String  @unique
+  ifsc_code      String
+  branch_name    String
+  account_type   String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+     companyId    Int?
+  company_data Company? @relation(fields: [companyId], references: [id])
+  
+}
+
+
+
+model stockzone{
+  Id        Int        @unique @default(autoincrement())
+  item      String
+  pfk        Int?
+  sfk        Int?
+  disc_per   Int @default(0)
+  margin_per Int @default(0)
+  rate_after_gst Int @default(0)
+  item_data barcode    @relation(fields: [item], references: [id])
+  qty       BigInt?    @default(0)
+  ngrate    Float?     @default(0)
+  rate      Float?     @default(0)
+  Gst       Float?     @default(0)
+  cgst_per  Float?     @default(0)
+  sgst_per  Float?     @default(0)
+  disc_amt  Float?     @default(0)
+  igst_per  Float?     @default(0)
+  cgst_amt  Float?     @default(0)
+  sgst_amt  Float?     @default(0)
+  igst_amt  Float      @default(0)
+  uom       String?
+  uom_data  Unit?      @relation(fields: [uom], references: [id])
+  stock     BigInt?
+  uid       String?
+  user      String?
+  companyId String?
+  ngamount  Float?     @default(0)
+  amount    Float?     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  entryId   String?
+  save      Boolean    @default(false)
+   parents    sales? @relation("parenttostock", fields: [sfk], references: [Id],onDelete: Cascade)
+  parentp    purchase? @relation("parenttostock", fields: [pfk], references: [Id],onDelete: Cascade)
+}
+
+model salesP {
+  Id           Int      @unique @default(autoincrement())
+  entryId      String?  @unique
+  finyear      String?
+  date         DateTime @default(now())
+   userId       Int
+  userId_rel   User    @relation(fields: [userId], references: [Id])
+  narration    String?
+   companyId    Int?
+  company_data Company? @relation(fields: [companyId], references: [id])
+  party        String
+  party_data   Party    @relation(fields: [party], references: [id])
+  amount String?
+  sales        sales[]  @relation("parenttosales")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  cash_credit  String?
+}
+
+model sales {
+  Id        Int      @unique @default(autoincrement())
+  item      String
+  fk        Int?
+  item_data barcode  @relation(fields: [item], references: [id])
+  qty       BigInt?  @default(0)
+  ngrate    Float?   @default(0)
+  rate      Float?   @default(0)
+  Gst       Float?   @default(0)
+  cgst_per  Float?   @default(0)
+  sgst_per  Float?   @default(0)
+  igst_per  Float?   @default(0)
+  cgst_amt  Float?   @default(0)
+  sgst_amt  Float?   @default(0)
+  igst_amt  Float?   @default(0)
+  discount  Float?   @default(0) // Added discount field common in sales
+  disc_amt  Float?   @default(0)
+  uom       String? 
+  uom_data  Unit?    @relation(fields: [uom], references: [id])
+  stock     BigInt?
+  uid       String?
+  user      String?
+  companyId String?
+  ngamount  Float?   @default(0)
+  amount    Float?   @default(0)
+  entryId   String?
+  save      Boolean  @default(false)
+  parent    salesP?  @relation("parenttosales", fields: [fk], references: [Id],onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  stockzone stockzone[] @relation("parenttostock")
+}
+
+model rpzone{
+ Id         Int        @unique @default(autoincrement()) 
+ transid    String
+ entryid    String
+ entrydate  DateTime
+ party      String?
+ amount     Decimal
+ accyear    String
+ companyid  Int
+ rptype     String
+}
+
+model billadjustp{
+  Id         Int        @unique @default(autoincrement()) 
+  entryid    String
+  entrydate  DateTime
+  party      Int
+  adjamount  Decimal
+  adjtype    String
+  accyear    String
+  companyid  Int
+}
+
+model billadjust{
+  Id        Int        @unique @default(autoincrement()) 
+  fk        Int?
+  billno    Decimal
+  billdate  DateTime
+  billamt   Decimal
+  adjamt    Decimal
+}

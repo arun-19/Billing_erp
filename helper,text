@@ -1,0 +1,6 @@
+step 1: 
+   npx prisma migrate dev
+
+step 2:
+     npx prisma db seed
+   
